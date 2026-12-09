@@ -1,230 +1,928 @@
-@model MyApp.Web.ViewModels.AdministrationViewModel
+@model IEnumerable<WebA.Models.Animal>
+
 @{
-    ViewData["Title"] = "Administration Hub";
+    ViewBag.Title = "Animals Management";
 }
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-        <h3 class="fw-bold mb-1">Administration Hub</h3>
-        <p class="text-muted mb-0">Central control center for users, roles, menus, permissions and settings</p>
+<!-- Page Header -->
+<div class="kt-card mb-4">
+    <div class="kt-card-header d-flex justify-content-between align-items-center">
+        <div>
+            <h3 class="kt-card-title" style="font-size: 1.75rem;">
+                <i class="ki-filled ki-calendar-tick me-2"></i> Animals Management
+            </h3>
+            <p class="kt-text-muted mb-0">Manage and track all animals in the facility system</p>
+        </div>
+
+        @if (User.IsInRole("Admin") || User.IsInRole("DG") || User.IsInRole("AHQ User") || User.IsInRole("Base User"))
+        {
+            <a href="@Url.Action("Create")" class="kt-btn kt-btn-primary">
+                <i class="ki-filled ki-plus me-2"></i> Create New Animal
+            </a>
+        }
     </div>
-    <a href="~/Dashboard" class="btn btn-outline-secondary btn-sm"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
 </div>
 
-<div class="glass-card overflow-hidden">
-    <ul class="nav nav-tabs admin-tabs px-3 pt-3" id="adminHubTabs" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link @(Model.ActiveTab == "users" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-users" type="button" role="tab">
-                <i class="bi bi-people me-1"></i>Users
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link @(Model.ActiveTab == "roles" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-roles" type="button" role="tab">
-                <i class="bi bi-shield-lock me-1"></i>Roles
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link @(Model.ActiveTab == "menus" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-menus" type="button" role="tab">
-                <i class="bi bi-list-nested me-1"></i>Menus
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link @(Model.ActiveTab == "permissions" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-permissions" type="button" role="tab">
-                <i class="bi bi-grid-3x3 me-1"></i>Permissions
-            </button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link @(Model.ActiveTab == "settings" ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-settings" type="button" role="tab">
-                <i class="bi bi-gear me-1"></i>Settings
-            </button>
-        </li>
-    </ul>
+<!-- Animals Table -->
+<div class="kt-card">
+    <div class="kt-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h3 class="kt-card-title mb-0">
+            <i class="ki-filled ki-list me-2"></i> Animals List
+        </h3>
 
-    <div class="tab-content p-4">
-        <!-- Users -->
-        <div class="tab-pane fade @(Model.ActiveTab == "users" ? "show active" : "")" id="tab-users" role="tabpanel">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0"><i class="bi bi-people-fill me-2 text-primary"></i>Recent Users</h6>
-                <a href="~/Users" class="btn btn-sm btn-outline-primary">Manage Users</a>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr><th>Username</th><th>Full Name</th><th>Role</th><th>Status</th><th>Last Login</th></tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.RecentUsers.Count == 0)
-                        {
-                            <tr><td colspan="5" class="text-center py-4 text-muted">No users found.</td></tr>
-                        }
-                        else
-                        {
-                            @foreach (var u in Model.RecentUsers)
-                            {
-                                <tr>
-                                    <td class="fw-semibold">@u.Username</td>
-                                    <td>@u.FullName</td>
-                                    <td><span class="badge bg-primary-subtle text-primary">@u.RoleName</span></td>
-                                    <td>
-                                        @if (u.Status == 1) { <span class="badge bg-success">Active</span> }
-                                        else if (u.Status == 2) { <span class="badge bg-warning text-dark">Locked</span> }
-                                        else { <span class="badge bg-secondary">Inactive</span> }
-                                    </td>
-                                    <td class="small text-muted">@(u.LastLogin?.ToString("yyyy-MM-dd HH:mm") ?? "Never")</td>
-                                </tr>
-                            }
-                        }
-                    </tbody>
-                </table>
+        <div class="d-flex align-items-center gap-3">
+            <button type="button" id="resetFiltersBtn" class="kt-btn kt-btn-sm kt-btn-secondary">
+                <i class="ki-filled ki-arrow-circle-left me-1"></i> Reset Filters
+            </button>
+
+            <div class="d-flex align-items-center gap-2">
+                <label for="pageSizeSelect" class="mb-0" style="font-size:0.9rem;">Rows per page:</label>
+                <select id="pageSizeSelect" class="form-control kt-input" style="width:80px;display:inline-block;">
+                    <option value="10" selected>10</option>
+                    <option value="25">25</option>
+                    <option value="50">50</option>
+                    <option value="100">100</option>
+                </select>
             </div>
         </div>
+    </div>
 
-        <!-- Roles -->
-        <div class="tab-pane fade @(Model.ActiveTab == "roles" ? "show active" : "")" id="tab-roles" role="tabpanel">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0"><i class="bi bi-shield-lock-fill me-2 text-primary"></i>Security Roles</h6>
-                <a href="~/Roles" class="btn btn-sm btn-outline-primary">Manage Roles</a>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr><th>Role</th><th>Description</th><th>Type</th><th>Status</th><th>Users</th></tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.Roles.Count == 0)
-                        {
-                            <tr><td colspan="5" class="text-center py-4 text-muted">No roles found.</td></tr>
-                        }
-                        else
-                        {
-                            @foreach (var r in Model.Roles)
-                            {
-                                <tr>
-                                    <td class="fw-semibold">@r.RoleName</td>
-                                    <td class="small text-muted">@r.Description</td>
-                                    <td>
-                                        @if (r.IsSystemRole) { <span class="badge bg-danger-subtle text-danger">System</span> }
-                                        else { <span class="badge bg-secondary-subtle text-secondary">Custom</span> }
-                                    </td>
-                                    <td>
-                                        @if (r.IsActive) { <span class="badge bg-success">Active</span> }
-                                        else { <span class="badge bg-secondary">Inactive</span> }
-                                    </td>
-                                    <td><span class="badge bg-info-subtle text-info">@r.UserCount</span></td>
-                                </tr>
-                            }
-                        }
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    <div class="kt-card-body">
+        <div class="table-responsive">
+            <table class="kt-datatable table table-hover" id="animalsTable" style="width:100%">
+                <thead>
+                    <tr id="headerRow">
+                        <th class="sortable" data-col="0">
+                            <div class="th-inner"><span class="th-label">S.No</span></div>
+                        </th>
+                        <th class="sortable" data-col="1">
+                            <div class="th-inner">
+                                <span class="th-label"><i class="ki-filled ki-geolocation me-1"></i>Base</span>
+                                <span class="th-icons"><button type="button" class="filter-icon" data-col="1" title="Filter Base" aria-label="Filter Base">▼</button></span>
+                            </div>
+                        </th>
+                        <th class="sortable" data-col="2">
+                            <div class="th-inner">
+                                <span class="th-label">Pak No</span>
+                                <span class="th-icons"><button type="button" class="filter-icon" data-col="2" title="Filter Pak No" aria-label="Filter Pak No">▼</button></span>
+                            </div>
+                        </th>
+                        <th class="sortable" data-col="3">
+                            <div class="th-inner">
+                                <span class="th-label">Name</span>
+                                <span class="th-icons"><button type="button" class="filter-icon" data-col="3" title="Filter Name" aria-label="Filter Name">▼</button></span>
+                            </div>
+                        </th>
+                        <th class="sortable" data-col="4">
+                            <div class="th-inner">
+                                <span class="th-label"><i class="ki-filled ki-category me-1"></i>Category</span>
+                                <span class="th-icons"><button type="button" class="filter-icon" data-col="4" title="Filter Category" aria-label="Filter Category">▼</button></span>
+                            </div>
+                        </th>
+                        <th class="sortable" data-col="5">
+                            <div class="th-inner">
+                                <span class="th-label"><i class="ki-filled ki-time me-1"></i>Age</span>
+                                <span class="th-icons"><button type="button" class="filter-icon" data-col="5" title="Filter Age" aria-label="Filter Age">▼</button></span>
+                            </div>
+                        </th>
+                        <th class="sortable" data-col="6">
+                            <div class="th-inner">
+                                <span class="th-label"><i class="ki-filled ki-profile-user me-1"></i>Gender</span>
+                                <span class="th-icons"><button type="button" class="filter-icon" data-col="6" title="Filter Gender" aria-label="Filter Gender">▼</button></span>
+                            </div>
+                        </th>
+                        <th class="sortable" data-col="7">
+                            <div class="th-inner">
+                                <span class="th-label"><i class="ki-filled ki-color-swatch me-1"></i>Color</span>
+                                <span class="th-icons"><button type="button" class="filter-icon" data-col="7" title="Filter Color" aria-label="Filter Color">▼</button></span>
+                            </div>
+                        </th>
+                        <th class="sortable" data-col="8">
+                            <div class="th-inner">
+                                <span class="th-label"><i class="ki-filled ki-resize-vertical me-1"></i>Height</span>
+                                <span class="th-icons"><button type="button" class="filter-icon" data-col="8" title="Filter Height" aria-label="Filter Height">▼</button></span>
+                            </div>
+                        </th>
+                        <th class="sortable" data-col="9">
+                            <div class="th-inner">
+                                <span class="th-label"><i class="ki-filled ki-briefcase me-1"></i>Purchased Price</span>
+                                <span class="th-icons"><button type="button" class="filter-icon" data-col="9" title="Filter Purchased Price" aria-label="Filter Purchased Price">▼</button></span>
+                            </div>
+                        </th>
+                        <th><i class="ki-filled ki-setting-2 me-1"></i> Actions</th>
+                    </tr>
+                </thead>
 
-        <!-- Menus -->
-        <div class="tab-pane fade @(Model.ActiveTab == "menus" ? "show active" : "")" id="tab-menus" role="tabpanel">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0"><i class="bi bi-list-nested me-2 text-primary"></i>Navigation Menus</h6>
-                <a href="~/Menus" class="btn btn-sm btn-outline-primary">Manage Menus</a>
-            </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr><th>Title</th><th>Icon</th><th>Route</th><th>Order</th><th>Status</th></tr>
-                    </thead>
-                    <tbody>
-                        @if (Model.Menus.Count == 0)
-                        {
-                            <tr><td colspan="5" class="text-center py-4 text-muted">No menus configured.</td></tr>
-                        }
-                        else
-                        {
-                            @foreach (var m in Model.Menus.OrderBy(x => x.DisplayOrder))
-                            {
-                                <tr class="table-light fw-bold">
-                                    <td><i class="bi @(string.IsNullOrEmpty(m.Icon) ? "bi-folder" : m.Icon) me-2 text-primary"></i>@m.Title</td>
-                                    <td><code>@m.Icon</code></td>
-                                    <td class="font-monospace small">@(m.ControllerPage ?? m.Route ?? "—")</td>
-                                    <td>@m.DisplayOrder</td>
-                                    <td>
-                                        @if (m.IsActive) { <span class="badge bg-success">Active</span> }
-                                        else { <span class="badge bg-secondary">Inactive</span> }
-                                    </td>
-                                </tr>
-                                @foreach (var child in m.Children.OrderBy(c => c.DisplayOrder))
+                <tbody>
+                    @{ int sno = 1; }
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@sno</td>
+                            <td><i class="ki-filled ki-geolocation kt-text-info me-1"></i> @item.Base.Name</td>
+                            @* The original view used item.Name for both Pak No and Name.
+                               Replace the first item.Name with your actual PakNo property if one exists. *@
+                            <td>@item.Name</td>
+                            <td>@item.Name</td>
+                            <td data-filter-values="@(item.Categories ?? "")">
+                                @if (!string.IsNullOrWhiteSpace(item.Categories))
                                 {
-                                    <tr>
-                                        <td class="ps-5"><i class="bi @(string.IsNullOrEmpty(child.Icon) ? "bi-circle" : child.Icon) me-2 text-muted"></i>@child.Title</td>
-                                        <td><code>@child.Icon</code></td>
-                                        <td class="font-monospace small">@(child.ControllerPage ?? child.Route ?? "—")</td>
-                                        <td>@child.DisplayOrder</td>
-                                        <td>
-                                            @if (child.IsActive) { <span class="badge bg-success">Active</span> }
-                                            else { <span class="badge bg-secondary">Inactive</span> }
-                                        </td>
-                                    </tr>
+                                    var categoryList = item.Categories.Split(',')
+                                        .Select(x => x.Trim())
+                                        .Where(x => !string.IsNullOrWhiteSpace(x))
+                                        .ToList();
+
+                                    foreach (var cat in categoryList.Take(2))
+                                    {
+                                        <span class="kt-badge kt-badge-success">@cat</span>
+                                    }
+
+                                    if (categoryList.Count > 2)
+                                    {
+                                        <span class="kt-badge kt-badge-info">+@(categoryList.Count - 2)</span>
+                                    }
                                 }
-                            }
-                        }
-                    </tbody>
-                </table>
-            </div>
+                                else
+                                {
+                                    <span class="kt-text-muted">N/A</span>
+                                }
+                            </td>
+                            <td>
+                                @if (item.Age.HasValue)
+                                {
+                                    <span class="kt-badge kt-badge-primary">@item.Age years</span>
+                                }
+                                else
+                                {
+                                    <span class="kt-text-muted">N/A</span>
+                                }
+                            </td>
+                            <td>@(item.Gender ?? "N/A")</td>
+                            <td>@(item.Color ?? "N/A")</td>
+                            <td>
+                                @if (item.Height.HasValue)
+                                {
+                                    <span>@item.Height.Value hands</span>
+                                }
+                                else
+                                {
+                                    <span class="kt-text-muted">N/A</span>
+                                }
+                            </td>
+                            <td>
+                                @if (item.PriceOfPurchase.HasValue)
+                                {
+                                    <span>@item.PriceOfPurchase.Value.ToString("N2")</span>
+                                }
+                                else
+                                {
+                                    <span class="kt-text-muted">N/A</span>
+                                }
+                            </td>
+                            <td>
+                                <div class="d-flex gap-1 flex-wrap">
+                                    <a href="@Url.Action("Details", new { id = item.Id })" class="kt-btn kt-btn-sm kt-btn-info kt-btn-icon" title="View Details" data-toggle="tooltip">
+                                        <i class="ki-filled ki-eye"></i>
+                                    </a>
+
+                                    @if (User.IsInRole("Admin") || User.IsInRole("DG") || User.IsInRole("AHQ User") || User.IsInRole("Base User"))
+                                    {
+                                        <a href="@Url.Action("Edit", new { id = item.Id })" class="kt-btn kt-btn-sm kt-btn-warning kt-btn-icon" title="Edit" data-toggle="tooltip">
+                                            <i class="ki-filled ki-pencil"></i>
+                                        </a>
+                                        <a href="@Url.Action("Transfer", new { id = item.Id })" class="kt-btn kt-btn-sm kt-btn-primary kt-btn-icon" title="Transfer" data-toggle="tooltip">
+                                            <i class="ki-filled ki-arrow-right-left"></i>
+                                        </a>
+
+                                        if (!item.IsDeceased)
+                                        {
+                                            <a href="@Url.Action("FlagDeceased", new { id = item.Id })" class="kt-btn kt-btn-sm kt-btn-danger kt-btn-icon" title="Flag as Deceased" data-toggle="tooltip">
+                                                <i class="ki-filled ki-cross-circle"></i>
+                                            </a>
+                                        }
+                                    }
+
+                                    <a href="@Url.Action("PrintProfile", new { id = item.Id })" class="kt-btn kt-btn-sm kt-btn-success kt-btn-icon" title="Print Profile" target="_blank" data-toggle="tooltip">
+                                        <i class="ki-filled ki-printer"></i>
+                                    </a>
+                                    <a href="@Url.Action("Veterinary", new { id = item.Id })" class="kt-btn kt-btn-sm kt-btn-icon" style="background-color:#5DADE2;border-color:#5DADE2;color:#fff;" title="Veterinary" target="_blank" data-toggle="tooltip">
+                                        <i class="glyphicon glyphicon-heart-empty"></i>
+                                    </a>
+                                    <a href="@Url.Action("Performance", new { id = item.Id })" class="kt-btn kt-btn-sm kt-btn-icon" style="background-color:#3498DB;border-color:#3498DB;color:#fff;" title="Performance" target="_blank" data-toggle="tooltip">
+                                        <i class="glyphicon glyphicon-dashboard"></i>
+                                    </a>
+                                    <a href="@Url.Action("FarrierDentistry", new { id = item.Id })" class="kt-btn kt-btn-sm kt-btn-icon" style="background-color:#1A5276;border-color:#1A5276;color:#fff;" title="Farrier &amp; Dentistry" target="_blank" data-toggle="tooltip">
+                                        <i class="glyphicon glyphicon-wrench"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        sno++;
+                    }
+                </tbody>
+            </table>
         </div>
 
-        <!-- Permissions -->
-        <div class="tab-pane fade @(Model.ActiveTab == "permissions" ? "show active" : "")" id="tab-permissions" role="tabpanel">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0"><i class="bi bi-grid-3x3 me-2 text-primary"></i>Permission Matrix</h6>
-                <a href="~/Permissions" class="btn btn-sm btn-outline-primary">Open Matrix</a>
-            </div>
-            <p class="text-muted small mb-3">
-                Grant per-role granular access (View, Add, Edit, Delete, Print, Export, Approve, Reject)
-                across every system module.
-            </p>
-            <div class="d-flex gap-2 flex-wrap">
-                @foreach (var r in Model.Roles)
-                {
-                    <a href="~/Permissions?roleId=@r.RoleId" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-key me-1"></i>@r.RoleName
-                    </a>
-                }
-            </div>
-        </div>
-
-        <!-- Settings -->
-        <div class="tab-pane fade @(Model.ActiveTab == "settings" ? "show active" : "")" id="tab-settings" role="tabpanel">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h6 class="fw-bold mb-0"><i class="bi bi-gear-fill me-2 text-primary"></i>User Preferences</h6>
-                <a href="~/Settings" class="btn btn-sm btn-outline-primary">Open Settings</a>
-            </div>
-            <div class="row g-3">
-                <div class="col-sm-6 col-xl-3">
-                    <div class="glass-card p-3 h-100">
-                        <div class="admin-hub-icon mb-2"><i class="bi bi-palette-fill"></i></div>
-                        <div class="small text-muted">Theme</div>
-                        <div class="fw-semibold text-capitalize">@Model.Theme</div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-xl-3">
-                    <div class="glass-card p-3 h-100">
-                        <div class="admin-hub-icon mb-2"><i class="bi bi-translate"></i></div>
-                        <div class="small text-muted">Language</div>
-                        <div class="fw-semibold text-capitalize">@Model.Language</div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-xl-3">
-                    <div class="glass-card p-3 h-100">
-                        <div class="admin-hub-icon mb-2"><i class="bi bi-layout-sidebar"></i></div>
-                        <div class="small text-muted">Sidebar</div>
-                        <div class="fw-semibold">@(Model.SidebarCollapsed ? "Collapsed by default" : "Expanded by default")</div>
-                    </div>
-                </div>
-                <div class="col-sm-6 col-xl-3">
-                    <div class="glass-card p-3 h-100">
-                        <div class="admin-hub-icon mb-2"><i class="bi bi-journal-text"></i></div>
-                        <div class="small text-muted">Audit Trail</div>
-                        <a href="~/AuditLogs" class="fw-semibold text-decoration-none">Browse Audit Logs</a>
-                    </div>
-                </div>
-            </div>
+        <!-- Pagination -->
+        <div class="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2" id="paginationWrapper">
+            <div id="recordInfo2" class="kt-text-muted" style="font-size:0.9rem;"></div>
+            <nav aria-label="Animals table pagination">
+                <ul class="pagination mb-0" id="paginationControls"></ul>
+            </nav>
         </div>
     </div>
 </div>
+
+@section styles {
+<style>
+    #animalsTable { font-size: 1.05rem; }
+
+    #animalsTable thead tr#headerRow th {
+        font-size: 1.05rem;
+        cursor: pointer;
+        position: relative;
+        user-select: none;
+        white-space: nowrap;
+        padding: 10px 8px !important;
+        vertical-align: middle;
+    }
+
+    #animalsTable thead tr#headerRow th:last-child { cursor: default; }
+
+    .th-inner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+    }
+
+    .th-label { flex: 1; }
+    .th-icons { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+
+    .sort-icon {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        position: relative;
+    }
+
+    .sort-icon::before, .sort-icon::after {
+        content: '';
+        position: absolute;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        left: 3px;
+    }
+
+    .sort-icon::before { border-bottom: 5px solid #bbb; top: 1px; }
+    .sort-icon::after { border-top: 5px solid #bbb; bottom: 1px; }
+
+    th.sort-asc .sort-icon::before { border-bottom-color: #007bff; }
+    th.sort-asc .sort-icon::after { border-top-color: #bbb; }
+    th.sort-desc .sort-icon::before { border-bottom-color: #bbb; }
+    th.sort-desc .sort-icon::after { border-top-color: #007bff; }
+
+    .filter-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        color: #6c757d;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        padding: 0;
+        line-height: 1;
+    }
+
+    .filter-icon:hover {
+        background: #e8f0fe;
+        color: #1a73e8;
+        border-color: #1a73e8;
+    }
+
+    .filter-icon.active {
+        background: #1a73e8;
+        color: #fff;
+        border-color: #1a73e8;
+        box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.2);
+    }
+
+    #animalsTable thead tr#headerRow th:hover { background-color: #f5f7ff; }
+    #animalsTable tbody td { font-size: 1.05rem; vertical-align: middle; padding: 12px 8px; }
+
+    #resetFiltersBtn { transition: all 0.2s ease; }
+    #resetFiltersBtn:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+
+    /* Light backdrop prevents interaction with the page behind the filter. */
+    .excel-filter-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(20, 30, 45, 0.10);
+        z-index: 999998;
+    }
+
+    .excel-filter-popup {
+        position: fixed;
+        width: 280px;
+        max-height: 390px;
+        background: #fff;
+        border: 1px solid #d5d9df;
+        border-radius: 8px;
+        box-shadow: 0 5px 20px rgba(0,0,0,.18);
+        z-index: 999999;
+        padding: 12px;
+        color: #333;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .excel-filter-title {
+        font-weight: 600;
+        margin-bottom: 10px;
+        font-size: 14px;
+    }
+
+    .excel-filter-search {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #d5d9df;
+        border-radius: 5px;
+        margin-bottom: 9px;
+        outline: none;
+        box-sizing: border-box;
+    }
+
+    .excel-filter-search:focus {
+        border-color: #1a73e8;
+        box-shadow: 0 0 0 2px rgba(26,115,232,.12);
+    }
+
+    .excel-filter-select-all {
+        border-bottom: 1px solid #eee;
+        padding: 5px 2px 9px;
+        margin-bottom: 5px;
+    }
+
+    .excel-filter-options {
+        overflow-y: auto;
+        min-height: 45px;
+        max-height: 220px;
+        padding: 3px 0;
+    }
+
+    .excel-filter-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 5px;
+        margin: 0;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: normal;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+    }
+
+    .excel-filter-option:hover { background: #f2f6fc; }
+    .excel-filter-option input { cursor: pointer; margin: 0; }
+    .excel-filter-option span { line-height: 1.3; }
+
+    .excel-filter-empty {
+        color: #777;
+        font-size: 13px;
+        padding: 10px 5px;
+    }
+
+    .excel-filter-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        border-top: 1px solid #eee;
+        padding-top: 10px;
+        margin-top: 8px;
+    }
+
+    .excel-filter-actions button {
+        padding: 6px 13px;
+        border-radius: 5px;
+        border: 1px solid #ddd;
+        cursor: pointer;
+    }
+
+    .excel-filter-apply {
+        background: #1677d2;
+        color: #fff;
+        border-color: #1677d2 !important;
+    }
+
+    .excel-filter-cancel { background: #f5f5f5; color: #333; }
+
+    .pagination .page-link {
+        color: #1a73e8;
+        border-radius: 6px;
+        margin: 0 2px;
+        transition: all .2s ease;
+    }
+
+    .pagination .page-link:hover { background: #e8f0fe; }
+    .pagination .page-item.active .page-link {
+        background: #1a73e8;
+        border-color: #1a73e8;
+        color: #fff;
+        box-shadow: 0 2px 4px rgba(0,0,0,.1);
+    }
+
+    .pagination .page-item.disabled .page-link { color: #adb5bd; cursor: not-allowed; }
+
+    .kt-badge {
+        display: inline-block;
+        padding: 4px 10px;
+        font-size: .75rem;
+        font-weight: 600;
+        line-height: 1;
+        text-align: center;
+        white-space: nowrap;
+        vertical-align: baseline;
+        border-radius: 10px;
+        margin-right: 4px;
+        margin-bottom: 4px;
+    }
+
+    .kt-badge-success { background: #d4edda; color: #155724; }
+    .kt-badge-primary { background: #cce5ff; color: #004085; }
+    .kt-badge-info { background: #d1ecf1; color: #0c5460; }
+</style>
+}
+
+@section scripts {
+<script>
+(function ($) {
+    $(document).ready(function () {
+        var $table = $('#animalsTable');
+        var $tbody = $table.find('tbody');
+
+        // Keep the original rows separately; rendering/pagination reuses these nodes.
+        var allRows = $tbody.find('tr').toArray();
+
+        var state = {
+            sortCol: -1,
+            sortDir: 'asc',
+            filters: {},       // column index -> selected value array
+            page: 1,
+            pageSize: parseInt($('#pageSizeSelect').val(), 10) || 10
+        };
+
+        var activeColumn = null;
+        var $activePopup = null;
+        var $filterBackdrop = null;
+        var previousBodyOverflow = '';
+        var previousHtmlOverflow = '';
+        var previousBodyPaddingRight = '';
+        var bodyScrollLocked = false;
+        var numericCols = [0, 5, 8, 9];
+
+        // Returns one or more filter values for a cell.
+        // Category is a multi-value cell; other columns have one value.
+        function getRowValues(row, col) {
+            var $cell = $(row).children('td').eq(col);
+
+            if (col === 4) {
+                var rawCategories = $cell.attr('data-filter-values') || '';
+                var categories = rawCategories.split(',')
+                    .map(function (value) { return value.trim(); })
+                    .filter(function (value) { return value.length > 0; });
+
+                return categories.length ? categories : ['(Blanks)'];
+            }
+
+            var text = $cell.text().replace(/\s+/g, ' ').trim();
+            return [text || '(Blanks)'];
+        }
+
+        function getUniqueValues(col) {
+            var valuesByKey = {};
+
+            allRows.forEach(function (row) {
+                getRowValues(row, col).forEach(function (value) {
+                    var key = value.toLocaleLowerCase();
+                    if (!Object.prototype.hasOwnProperty.call(valuesByKey, key)) {
+                        valuesByKey[key] = value;
+                    }
+                });
+            });
+
+            return Object.keys(valuesByKey).map(function (key) {
+                return valuesByKey[key];
+            }).sort(function (a, b) {
+                if (a === '(Blanks)') return 1;
+                if (b === '(Blanks)') return -1;
+                return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+            });
+        }
+
+        function closeFilterPopup() {
+            if ($activePopup) {
+                $activePopup.remove();
+                $activePopup = null;
+            }
+
+            if ($filterBackdrop) {
+                $filterBackdrop.remove();
+                $filterBackdrop = null;
+            }
+
+            // Restore the page's original scroll behavior and spacing.
+            if (bodyScrollLocked) {
+                document.body.style.overflow = previousBodyOverflow;
+                document.documentElement.style.overflow = previousHtmlOverflow;
+                document.body.style.paddingRight = previousBodyPaddingRight;
+                bodyScrollLocked = false;
+            }
+
+            activeColumn = null;
+        }
+
+        function updateFilterIcons() {
+            $table.find('.filter-icon').each(function () {
+                var col = String($(this).data('col'));
+                $(this).toggleClass('active',
+                    Object.prototype.hasOwnProperty.call(state.filters, col));
+            });
+        }
+
+        function openFilterPopup(col, icon) {
+            closeFilterPopup();
+            activeColumn = col;
+
+            var values = getUniqueValues(col);
+            var filterKey = String(col);
+            var selected = Object.prototype.hasOwnProperty.call(state.filters, filterKey)
+                ? state.filters[filterKey].slice()
+                : values.slice();
+
+            var selectedLookup = {};
+            selected.forEach(function (value) {
+                selectedLookup[value.toLocaleLowerCase()] = true;
+            });
+
+            var $popup = $('<div class="excel-filter-popup" role="dialog" aria-label="Column filter"></div>');
+            $popup.append($('<div class="excel-filter-title"></div>').text('Filter: ' + $(icon).closest('th').find('.th-label').text().trim()));
+
+            var $search = $('<input type="text" class="excel-filter-search" placeholder="Search values..." autocomplete="off">');
+            $popup.append($search);
+
+            var $selectAllLabel = $('<label class="excel-filter-option excel-filter-select-all"></label>');
+            var $selectAll = $('<input type="checkbox">');
+            $selectAllLabel.append($selectAll).append($('<strong></strong>').text('Select All'));
+            $popup.append($selectAllLabel);
+
+            var $options = $('<div class="excel-filter-options"></div>');
+            values.forEach(function (value, index) {
+                var isChecked = !!selectedLookup[value.toLocaleLowerCase()];
+                var id = 'excel_filter_' + col + '_' + index;
+
+                var $label = $('<label class="excel-filter-option"></label>').attr('for', id);
+                var $checkbox = $('<input type="checkbox" class="excel-value-checkbox">')
+                    .attr({ id: id, 'data-value': value })
+                    .prop('checked', isChecked);
+
+                $label.append($checkbox);
+                $label.append($('<span></span>').text(value));
+                $options.append($label);
+            });
+
+            if (!values.length) {
+                $options.append($('<div class="excel-filter-empty"></div>').text('No values available.'));
+            }
+
+            $popup.append($options);
+
+            var $footer = $('<div class="excel-filter-actions"></div>');
+            var $cancel = $('<button type="button" class="excel-filter-cancel">Cancel</button>');
+            var $apply = $('<button type="button" class="excel-filter-apply">Apply</button>');
+            $footer.append($cancel, $apply);
+            $popup.append($footer);
+
+            // Lock background scrolling while the filter is open.
+            // Compensate for the removed scrollbar to prevent layout shifting.
+            previousBodyOverflow = document.body.style.overflow;
+            previousHtmlOverflow = document.documentElement.style.overflow;
+            previousBodyPaddingRight = document.body.style.paddingRight;
+            bodyScrollLocked = true;
+
+            var scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+            if (scrollbarWidth > 0) {
+                var currentPaddingRight = parseFloat(
+                    window.getComputedStyle(document.body).paddingRight
+                ) || 0;
+
+                document.body.style.paddingRight =
+                    (currentPaddingRight + scrollbarWidth) + 'px';
+            }
+
+            document.body.style.overflow = 'hidden';
+            document.documentElement.style.overflow = 'hidden';
+
+            // Add a subtle backdrop. The popup is placed above it.
+            $filterBackdrop = $('<div class="excel-filter-backdrop" aria-hidden="true"></div>');
+            $('body').append($filterBackdrop);
+            $('body').append($popup);
+            $activePopup = $popup;
+
+            // Clicking the backdrop closes the filter.
+            $filterBackdrop.on('click', function () {
+                closeFilterPopup();
+            });
+
+            // Position within the viewport, below the clicked filter icon.
+            var rect = icon.getBoundingClientRect();
+            var popupWidth = $popup.outerWidth();
+            var popupHeight = $popup.outerHeight();
+            var left = Math.min(rect.left, window.innerWidth - popupWidth - 10);
+            left = Math.max(10, left);
+
+            var top = rect.bottom + 5;
+            if (top + popupHeight > window.innerHeight - 10) {
+                top = Math.max(10, rect.top - popupHeight - 5);
+            }
+
+            $popup.css({ left: left + 'px', top: top + 'px' });
+
+            function updateSelectAll() {
+                var $checkboxes = $options.find('.excel-value-checkbox');
+                var total = $checkboxes.length;
+                var checked = $checkboxes.filter(':checked').length;
+
+                $selectAll.prop('checked', total > 0 && checked === total);
+                $selectAll.prop('indeterminate', checked > 0 && checked < total);
+            }
+
+            updateSelectAll();
+
+            $selectAll.on('change', function () {
+                $options.find('.excel-value-checkbox:visible').prop('checked', this.checked);
+                updateSelectAll();
+            });
+
+            $options.on('change', '.excel-value-checkbox', updateSelectAll);
+
+            // Search hides non-matching options without changing their checked state.
+            $search.on('input', function () {
+                var term = $(this).val().toString().toLocaleLowerCase();
+
+                $options.find('.excel-filter-option').each(function () {
+                    var text = $(this).text().toLocaleLowerCase();
+                    $(this).toggle(text.indexOf(term) !== -1);
+                });
+
+                updateSelectAll();
+            });
+
+            $cancel.on('click', function () {
+                closeFilterPopup();
+            });
+
+            $apply.on('click', function () {
+                var selectedValues = [];
+
+                $options.find('.excel-value-checkbox:checked').each(function () {
+                    selectedValues.push($(this).attr('data-value'));
+                });
+
+                // No active filter when every distinct value is selected.
+                if (selectedValues.length === values.length) {
+                    delete state.filters[filterKey];
+                } else {
+                    // An empty array intentionally means show no rows.
+                    state.filters[filterKey] = selectedValues;
+                }
+
+                state.page = 1;
+                updateFilterIcons();
+                render();
+                closeFilterPopup();
+            });
+        }
+
+        // Filter buttons.
+        $table.on('click', '.filter-icon', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            var col = parseInt($(this).data('col'), 10);
+
+            if (activeColumn === col) {
+                closeFilterPopup();
+            } else {
+                openFilterPopup(col, this);
+            }
+        });
+
+        // Close when clicking outside the popup and filter buttons.
+        $(document).on('mousedown.animalsFilter', function (e) {
+            if ($activePopup &&
+                !$(e.target).closest('.excel-filter-popup').length &&
+                !$(e.target).closest('.filter-icon').length &&
+                !$(e.target).closest('.excel-filter-backdrop').length) {
+                closeFilterPopup();
+            }
+        });
+
+        // Escape key closes the active filter popup.
+        $(document).on('keydown.animalsFilter', function (e) {
+            if (e.key === 'Escape' && $activePopup) {
+                closeFilterPopup();
+            }
+        });
+
+        // Apply all active column filters. Different columns use AND;
+        // values selected within one column use OR.
+        function filterRows(rows) {
+            return rows.filter(function (row) {
+                return Object.keys(state.filters).every(function (col) {
+                    var selected = state.filters[col];
+
+                    if (selected.length === 0) return false;
+
+                    var rowValues = getRowValues(row, parseInt(col, 10));
+                    return rowValues.some(function (rowValue) {
+                        return selected.some(function (selectedValue) {
+                            return rowValue.toLocaleLowerCase() === selectedValue.toLocaleLowerCase();
+                        });
+                    });
+                });
+            });
+        }
+
+        function sortRows(rows) {
+            if (state.sortCol < 0) return rows;
+
+            var col = state.sortCol;
+            var direction = state.sortDir === 'asc' ? 1 : -1;
+
+            return rows.slice().sort(function (a, b) {
+                var textA = $(a).children('td').eq(col).text().replace(/\s+/g, ' ').trim();
+                var textB = $(b).children('td').eq(col).text().replace(/\s+/g, ' ').trim();
+
+                if (numericCols.indexOf(col) !== -1) {
+                    var numberA = parseFloat(textA.replace(/,/g, '')) || 0;
+                    var numberB = parseFloat(textB.replace(/,/g, '')) || 0;
+                    return (numberA - numberB) * direction;
+                }
+
+                return textA.localeCompare(textB, undefined, {
+                    numeric: true,
+                    sensitivity: 'base'
+                }) * direction;
+            });
+        }
+
+        function updateSortIcons() {
+            $table.find('#headerRow th.sortable').each(function () {
+                $(this).removeClass('sort-asc sort-desc');
+                var col = parseInt($(this).data('col'), 10);
+
+                if (col === state.sortCol) {
+                    $(this).addClass(state.sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+                }
+            });
+        }
+
+        // Header click sorts; clicking the filter button is handled separately.
+        $table.on('click', '#headerRow th.sortable', function (e) {
+            if ($(e.target).closest('.filter-icon').length) return;
+
+            var col = parseInt($(this).data('col'), 10);
+            if (isNaN(col)) return;
+
+            if (state.sortCol === col) {
+                state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                state.sortCol = col;
+                state.sortDir = 'asc';
+            }
+
+            updateSortIcons();
+            render();
+        });
+
+        // Pagination controls.
+        function renderPagination(total) {
+            var pageSize = state.pageSize;
+            var pageCount = Math.max(1, Math.ceil(total / pageSize));
+            var current = Math.min(state.page, pageCount);
+            state.page = current;
+
+            var from = total === 0 ? 0 : ((current - 1) * pageSize) + 1;
+            var to = Math.min(current * pageSize, total);
+
+            $('#recordInfo2').text('Showing ' + from + ' – ' + to + ' of ' + total + ' records');
+
+            var $ul = $('#paginationControls').empty();
+
+            function addPage(label, page, disabled, active) {
+                var $li = $('<li class="page-item"></li>');
+                if (disabled) $li.addClass('disabled');
+                if (active) $li.addClass('active');
+
+                var $link = $('<a class="page-link" href="#"></a>').text(label);
+
+                if (!disabled && !active) {
+                    $link.on('click', function (e) {
+                        e.preventDefault();
+                        state.page = page;
+                        render();
+                    });
+                } else {
+                    $link.attr('aria-disabled', 'true');
+                }
+
+                $li.append($link);
+                $ul.append($li);
+            }
+
+            addPage('«', 1, current === 1, false);
+            addPage('‹', current - 1, current === 1, false);
+
+            var startPage = Math.max(1, current - 2);
+            var endPage = Math.min(pageCount, startPage + 4);
+            startPage = Math.max(1, endPage - 4);
+
+            if (startPage > 1) {
+                addPage('1', 1, false, false);
+                if (startPage > 2) addPage('…', -1, true, false);
+            }
+
+            for (var page = startPage; page <= endPage; page++) {
+                addPage(String(page), page, false, page === current);
+            }
+
+            if (endPage < pageCount) {
+                if (endPage < pageCount - 1) addPage('…', -1, true, false);
+                addPage(String(pageCount), pageCount, false, false);
+            }
+
+            addPage('›', current + 1, current === pageCount, false);
+            addPage('»', pageCount, current === pageCount, false);
+        }
+
+        function render() {
+            var filteredRows = filterRows(allRows);
+            var sortedRows = sortRows(filteredRows);
+            var start = (state.page - 1) * state.pageSize;
+            var pageRows = sortedRows.slice(start, start + state.pageSize);
+
+            $tbody.empty();
+
+            if (pageRows.length === 0) {
+                $tbody.append(
+                    $('<tr></tr>').append(
+                        $('<td colspan="11" class="text-center kt-text-muted py-4"></td>')
+                            .text('No records found.')
+                    )
+                );
+            } else {
+                pageRows.forEach(function (row) {
+                    $tbody.append(row);
+                });
+            }
+
+            renderPagination(filteredRows.length);
+        }
+
+        // Page size.
+        $('#pageSizeSelect').on('change', function () {
+            state.pageSize = parseInt($(this).val(), 10) || 10;
+            state.page = 1;
+            render();
+        });
+
+        // Reset filters and sorting.
+        $('#resetFiltersBtn').on('click', function () {
+            state.filters = {};
+            state.sortCol = -1;
+            state.sortDir = 'asc';
+            state.page = 1;
+
+            closeFilterPopup();
+            updateFilterIcons();
+            updateSortIcons();
+            render();
+        });
+
+        // Initialize.
+        if ($.fn.tooltip) {
+            $('[data-toggle="tooltip"]').tooltip();
+        }
+
+        updateFilterIcons();
+        render();
+    });
+})(jQuery);
+</script>
+}
